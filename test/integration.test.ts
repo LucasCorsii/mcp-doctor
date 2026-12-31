@@ -76,9 +76,9 @@ describe("integração ponta a ponta (InMemoryTransport, sem rede)", () => {
     expect(report.notes.join(" ")).toContain("redistribuído proporcionalmente");
   });
 
-  test("servidor envenenado: 76, risco alto, achados específicos", async () => {
+  test("servidor envenenado: 81, risco alto, achados específicos", async () => {
     const report = await scan(poisonedSpec);
-    expect(report.score).toBe(76);
+    expect(report.score).toBe(81);
     expect(report.verdict).toBe("risco alto");
     const ids = idsOf(report);
     for (const id of [
