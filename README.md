@@ -4,6 +4,7 @@
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)
 ![Node](https://img.shields.io/badge/node-%3E%3D22-green)
 [![Demo](https://img.shields.io/badge/demo-GIF%20em%20breve-orange)](#demo)
+[![Saúde do repositório](docs/repo-doctor.svg)](https://github.com/LucasCorsii/repo-doctor)
 
 **mcp-doctor** é um auditor de segurança para servidores [MCP](https://modelcontextprotocol.io) que roda no terminal: conecta no servidor alvo como **cliente MCP real** — via stdio (`--command "node server.js"`) ou Streamable HTTP (`--url https://host/mcp`) —, enumera tools, resources e prompts, aplica heurísticas **determinísticas** sobre as classes de falha conhecidas do ecossistema (tool poisoning, prompt injection em descrições, superfície de alto risco, postura de autenticação, higiene de protocolo) e emite um **score 0–100** com relatório ANSI no terminal ou JSON para CI. O auditor só lê: `initialize`, `tools/list`, `resources/list`, `prompts/list` e desconexão — nenhuma tool é executada.
 
