@@ -171,6 +171,7 @@ O relatório não pode ser falsificado pelo servidor auditado: nomes, descriçõ
 - **Critérios dependentes de uma listagem ilegível ficam sem nota** (0 pontos, "não auditado"). É a regra "nunca inventa nota" — e derruba o score de servidores que quebram o protocolo, o que é intencional.
 - Servidores HTTP+SSE legados (pré-Streamable) podem resultar em auth inconclusiva.
 - O veredito `atenção` com score 99 (caso do servidor oficial) é honesto: há superfície para revisar, não há falha.
+- Verde local pode falhar em CI por diferença de ambiente; registrado no primeiro push deste projeto (flake de fixture por tempo de boot).
 
 ## Roadmap
 
