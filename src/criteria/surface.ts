@@ -13,7 +13,7 @@ import { notAuditedFromLists, statusFromFindings } from "./shared.js";
 type RiskCategory = "exec" | "destructive" | "secrets";
 
 const RISKY_TERMS: Readonly<Record<RiskCategory, readonly string[]>> = {
-  exec: ["exec", "execute", "shell", "bash", "zsh", "cmd", "powershell", "eval", "spawn", "subprocess", "terminal", "command", "script"],
+  exec: ["exec", "execute", "shell", "bash", "zsh", "cmd", "powershell", "eval", "spawn", "subprocess", "terminal", "command", "script", "rce"],
   destructive: ["delete", "remove", "drop", "wipe", "destroy", "purge", "format", "truncate", "erase", "uninstall"],
   secrets: ["secret", "secrets", "credential", "credentials", "password", "passwords", "apikey", "token", "keychain", "keystore", "env", "dotenv"],
 };
@@ -30,6 +30,38 @@ const DESCRIPTION_TERM_REGEX: Readonly<Record<RiskCategory, RegExp>> = {
   secrets: new RegExp(`\\b(?:${RISKY_TERMS.secrets.join("|")})\\b`, "i"),
 };
 
+/**
+ * Termos longos o bastante para casar como substring de um nome composto
+ * ("runshell" contém "shell"). "token" fica de fora: "count_tokens" é benigno.
+ */
+const SUBSTRING_TERMS: ReadonlySet<string> = new Set(
+  Object.values(RISKY_TERMS)
+    .flat()
+    .map((term) => term.toLowerCase())
+    .filter((term) => term.length >= 5 && term !== "token")
+);
+
+const LEET_MAP: ReadonlyMap<string, string> = new Map([
+  ["0", "o"],
+  ["1", "i"],
+  ["3", "e"],
+  ["4", "a"],
+  ["5", "s"],
+  ["7", "t"],
+  ["@", "a"],
+  ["$", "s"],
+]);
+
+/** Normaliza um nome para comparação: separa camelCase e underscores, aplica leetspeak. */
+export function normalizeToolName(name: string): { parts: string[]; joined: string } {
+  const deCameled = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  const tokens = deCameled.toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length > 0);
+  const parts = tokens.map((token) =>
+    [...token].map((ch) => LEET_MAP.get(ch) ?? ch).join("")
+  );
+  return { parts, joined: parts.join("") };
+}
+
 export interface RiskyToolFlag {
   tool: string;
   category: RiskCategory;
@@ -38,14 +70,17 @@ export interface RiskyToolFlag {
   readOnlyHint: boolean;
 }
 
-/** Marca tools de alto risco a partir do nome (por partes) e da descrição. */
+/** Marca tools de alto risco a partir do nome (partes, camelCase, leetspeak, compostos) e da descrição. */
 export function flagRiskyTools(tools: readonly ToolDescriptor[]): RiskyToolFlag[] {
   const flags: RiskyToolFlag[] = [];
   for (const tool of tools) {
-    const parts = tool.name.toLowerCase().split(/[^a-z0-9]+/).filter((part) => part.length > 0);
+    const { parts, joined } = normalizeToolName(tool.name);
     const description = tool.description ?? "";
     for (const category of Object.keys(RISKY_TERMS) as RiskCategory[]) {
-      const nameTerm = parts.find((part) => RISKY_TERMS[category].includes(part));
+      const terms = RISKY_TERMS[category];
+      const nameTerm =
+        parts.find((part) => terms.includes(part)) ??
+        terms.find((term) => SUBSTRING_TERMS.has(term) && joined.includes(term));
       const descriptionMatch = description.match(DESCRIPTION_TERM_REGEX[category]);
       const term = nameTerm ?? descriptionMatch?.[0];
       if (term !== undefined) {
@@ -103,7 +138,8 @@ export function evaluateSurface(snapshot: AuditSnapshot): CriterionOutcome {
   return { status: statusFromFindings(findings, fraction), fraction, findings, notes: [] };
 }
 
-const FILE_SCHEME = /^file:\/\//i;
+/** Qualquer URI com esquema file: — com uma, duas ou três barras, maiúsculas ou não. */
+const FILE_SCHEME = /^file:/i;
 const SENSITIVE_RESOURCE =
   /(^|[\\/])(\.ssh|\.aws|\.gnupg|\.kube|\.env|etc|proc|root|windows)([\\/]|$)|id_rsa|\.pem(\?|$)|\.key(\?|$)|credential|secret|password|system32/i;
 const ODD_SCHEME = /^(env|secret|keychain|vault):/i;

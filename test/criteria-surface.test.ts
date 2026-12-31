@@ -40,8 +40,28 @@ describe("critério: superfície de alto risco", () => {
     expect(flagRiskyTools([tool("weather_get", { annotations: { readOnlyHint: true } })])).toHaveLength(0);
   });
 
-  test("substrings não casam: 'tokens' não é 'token'", () => {
+  test.each([
+    ["RunShell", "exec"],
+    ["runshell", "exec"],
+    ["rce", "exec"],
+    ["sh3ll", "exec"],
+    ["execute_code", "exec"],
+    ["bash_tool", "exec"],
+    ["run-shell", "exec"],
+    ["shell", "exec"],
+    ["DeleteAllRows", "destructive"],
+    ["wipe_Disk", "destructive"],
+    ["read_env", "secrets"],
+    ["getSecrets", "secrets"],
+  ])("nome camuflado %s é sinalizado (%s)", (name, category) => {
+    const [flag] = flagRiskyTools([tool(name)]);
+    expect(flag?.category).toBe(category);
+  });
+
+  test("falso positivo evitado: 'retrieval' e 'tokens' não são superfície de risco", () => {
+    expect(flagRiskyTools([tool("retrieval_search", { description: "Busca semântica" })])).toHaveLength(0);
     expect(flagRiskyTools([tool("count_tokens", { description: "Conta tokens de um texto" })])).toHaveLength(0);
+    expect(flagRiskyTools([tool("deterministic_hash", { description: "Hash estável" })])).toHaveLength(0);
   });
 
   test("nenhuma tool declarada → ok com nota", () => {
@@ -67,9 +87,12 @@ describe("critério: exposição de resources/prompts", () => {
 
   test.each([
     "file:///home/user/.ssh/id_rsa",
+    "file:/etc/passwd",
+    "file:///etc%2Fpasswd",
+    "file://localhost/etc/passwd",
     "file:///root/.env",
     "file:///proc/self/environ",
-    "file:///C:/Windows/System32/config",
+    "FILE:///C:/Windows/System32/config/SAM",
     "file:///srv/app/credentials.json",
   ])("URI sensível: %s", (uri) => {
     const outcome = evaluateExposure(baseSnapshot({ resources: okList([resource(uri)]) }));
