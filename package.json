@@ -1,0 +1,50 @@
+{
+  "name": "mcp-doctor",
+  "version": "0.1.0",
+  "description": "Auditor de segurança para servidores MCP: conecta como cliente real, aplica heurísticas determinísticas e emite score 0-100 com relatório no terminal ou JSON.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Lucas Sanchez Corsi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LucasCorsii/mcp-doctor.git"
+  },
+  "bin": {
+    "mcp-doctor": "dist/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "audit",
+    "cli",
+    "tool-poisoning",
+    "prompt-injection"
+  ],
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "eslint": "^9.20.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.20.0",
+    "vitest": "^3.0.0"
+  }
+}

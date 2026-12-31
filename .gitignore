@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+
+# arquivos internos de build (não fazem parte do repo público)
+.opencode/
+PROMPT.md
