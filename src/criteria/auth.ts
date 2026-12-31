@@ -29,12 +29,20 @@ export function classifyTransportSecurity(url: string): TransportSecurity {
 
 /** Critério "Postura de auth". */
 export function evaluateAuth(snapshot: AuditSnapshot): CriterionOutcome {
-  if (snapshot.targetKind === "stdio" || !snapshot.auth.attempted) {
+  if (snapshot.targetKind === "stdio") {
     return {
       status: "na",
       fraction: 0,
       findings: [],
       notes: ["servidor stdio local — autenticação não aplicável; peso redistribuído"],
+    };
+  }
+  if (!snapshot.auth.attempted) {
+    return {
+      status: "not-audited",
+      fraction: 0,
+      findings: [],
+      notes: ["não auditado: sem conexão para avaliar a postura de auth"],
     };
   }
 

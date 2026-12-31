@@ -34,6 +34,15 @@ describe("critério: postura de auth", () => {
     expect(outcome.notes[0]).toContain("redistribuído");
   });
 
+  test("alvo URL cujo probe nunca rodou → não auditado (não é 'servidor stdio')", () => {
+    const outcome = evaluateAuth(
+      baseSnapshot({ targetKind: "url", targetLabel: "https://host.example/mcp", auth: { attempted: false } })
+    );
+    expect(outcome.status).toBe("not-audited");
+    expect(outcome.notes[0]).not.toContain("stdio");
+    expect(outcome.notes[0]).toContain("sem conexão");
+  });
+
   test("remoto que responde sem credenciais → critical, fração 0", () => {
     const outcome = evaluateAuth(urlSnapshot({ reachable: true, status: 200, authRequired: false }));
     expect(outcome.status).toBe("critical");
