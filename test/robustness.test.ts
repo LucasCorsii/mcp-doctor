@@ -79,7 +79,7 @@ describe("robustez contra servidores maliciosos (stdio e HTTP)", () => {
     const { code, report, elapsedMs } = await scanJson([
       "scan",
       "--command",
-      "node test/fixtures/silent-server.mjs",
+      "node test/fixtures/deaf-server.mjs",
       "--json",
       "--timeout",
       "300",
