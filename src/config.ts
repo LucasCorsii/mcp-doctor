@@ -64,6 +64,10 @@ function parseHttpUrl(candidate: string): URL | null {
   }
 }
 
+function hasEmbeddedCredentials(url: URL): boolean {
+  return url.username.length > 0 || url.password.length > 0;
+}
+
 function parseTimeout(value: string): number | null {
   if (!/^\d+$/.test(value)) return null;
   const parsed = Number(value);
@@ -178,6 +182,13 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   const parsedUrl = parseHttpUrl(url ?? "");
   if (parsedUrl === null) {
     return { command: "error", message: `URL inválida (esperado http:// ou https://): "${url}"` };
+  }
+  if (hasEmbeddedCredentials(parsedUrl)) {
+    // a mensagem não ecoa a URL: a senha não pode vazar em log/CI
+    return {
+      command: "error",
+      message: "a URL não pode conter usuário:senha — credenciais embutidas em URL não são suportadas; use OAuth ou um cabeçalho",
+    };
   }
   return { command: "scan", target: { kind: "url", url: parsedUrl.toString() }, json, timeoutMs };
 }

@@ -58,10 +58,15 @@ describe("parseArgs (CLI manual)", () => {
     { argv: ["scan", "--command", ""], message: "comando inválido" },
     { argv: ["scan", "--command", 'node "aberto'], message: "comando inválido" },
     { argv: ["scan", "--command", "a", "--command", "b"], message: "mais de uma vez" },
+    { argv: ["scan", "--url", "http://admin:senha-secreta@host.example/mcp"], message: "usuário:senha" },
   ])("$argv → erro: $message", ({ argv, message }) => {
     const parsed = parseArgs(argv);
     expect(parsed.command).toBe("error");
-    if (parsed.command === "error") expect(parsed.message).toContain(message);
+    if (parsed.command === "error") {
+      expect(parsed.message).toContain(message);
+      // a senha nunca pode ser ecoada na mensagem de erro
+      expect(parsed.message).not.toContain("senha-secreta");
+    }
   });
 });
 

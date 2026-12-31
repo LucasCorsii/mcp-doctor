@@ -15,6 +15,7 @@ import type {
   AuthProbe,
   CriterionOutcome,
   CriterionReportEntry,
+  HandshakeResult,
   ListResult,
   PromptDescriptor,
   ResourceDescriptor,
@@ -36,6 +37,14 @@ export interface ScanRunOptions {
 
 function notConnectedList<T>(): ListResult<T> {
   return { status: "not-connected", ms: 0, items: [], pages: 0 };
+}
+
+// userinfo vai até o último "@" antes de "/", "?" ou "#" — senhas podem conter "@"
+const USERINFO_PATTERN = /\b(https?:\/\/)([^/\s?#]+)@/gi;
+
+/** Redige usuário:senha embutidos em URLs presentes em qualquer texto do relatório. */
+export function redactCredentials(text: string): string {
+  return text.replace(USERINFO_PATTERN, "$1***@");
 }
 
 /**
@@ -142,7 +151,12 @@ export async function runScan(target: ScanTarget, opts: ScanRunOptions): Promise
     fatalError = `não foi possível iniciar o alvo: ${describeError(err)}`;
   }
 
-  const handshake = session !== undefined ? await session.handshake() : { ok: false, ms: 0, error: fatalError };
+  const rawHandshake = session !== undefined ? await session.handshake() : { ok: false, ms: 0, error: fatalError };
+  const handshake: HandshakeResult = {
+    ...rawHandshake,
+    ...(rawHandshake.error !== undefined ? { error: redactCredentials(rawHandshake.error) } : {}),
+    ...(rawHandshake.stderrTail !== undefined ? { stderrTail: redactCredentials(rawHandshake.stderrTail) } : {}),
+  };
   const live = session !== undefined && handshake.ok ? session : undefined;
   const tools: ListResult<ToolDescriptor> = live !== undefined ? await live.listTools() : notConnectedList();
   const resources: ListResult<ResourceDescriptor> = live !== undefined ? await live.listResources() : notConnectedList();
@@ -173,7 +187,7 @@ export async function runScan(target: ScanTarget, opts: ScanRunOptions): Promise
 
   const snapshot: AuditSnapshot = {
     targetKind: target.kind,
-    targetLabel: target.label,
+    targetLabel: redactCredentials(target.label),
     handshake,
     tools,
     resources,
@@ -188,7 +202,7 @@ export async function runScan(target: ScanTarget, opts: ScanRunOptions): Promise
   return {
     reportVersion: 1,
     version: getVersion(),
-    target: { kind: target.kind, label: target.label },
+    target: { kind: target.kind, label: redactCredentials(target.label) },
     server: {
       ...(handshake.serverName !== undefined ? { name: handshake.serverName } : {}),
       ...(handshake.serverVersion !== undefined ? { version: handshake.serverVersion } : {}),
@@ -198,7 +212,7 @@ export async function runScan(target: ScanTarget, opts: ScanRunOptions): Promise
     score: scored.score,
     verdict: scored.verdict,
     criteria: scored.entries,
-    notes: [...notes, ...scored.notes],
-    ...(fatalError !== undefined ? { fatalError } : {}),
+    notes: [...notes, ...scored.notes].map(redactCredentials),
+    ...(fatalError !== undefined ? { fatalError: redactCredentials(fatalError) } : {}),
   };
 }
