@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { renderJson } from "../src/render/json.js";
-import { renderTerminal } from "../src/render/terminal.js";
+import { renderTerminal, sanitizeText } from "../src/render/terminal.js";
 import type { ScanReport } from "../src/types.js";
 
 const report: ScanReport = {
@@ -76,6 +76,24 @@ describe("relatório no terminal (ANSI)", () => {
   test("fatalError aparece no topo", () => {
     const text = renderTerminal({ ...report, fatalError: "não foi possível iniciar o alvo: spawn ENOENT" }, { colors: false });
     expect(text).toContain("erro    : não foi possível iniciar o alvo: spawn ENOENT");
+  });
+});
+
+describe("sanitizeText (relatório não é falsificável pelo alvo)", () => {
+  test("ESC, CR, BEL, C1 e DEL viram forma escapada visível", () => {
+    const out = sanitizeText("a\u001b[31mb\rc\u0007d\u009Be\u007ff");
+    expect(out).toBe("a\\u001b[31mb c\\u0007d\\u009be\\u007ff");
+  });
+
+  test("quebras de linha e tab viram espaço (uma linha por achado)", () => {
+    expect(sanitizeText("linha1\r\nlinha2\nlinha3\tfim")).toBe("linha1 linha2 linha3 fim");
+  });
+
+  test("controles bidi e separadores de linha são escapados; texto normal intacto", () => {
+    expect(sanitizeText("a\u202Eb\u202Cc\u2028d\u2066e")).toBe("a\\u202eb\\u202cc\\u2028d\\u2066e");
+    expect(sanitizeText("descrição com acentos, emoji 👨‍👩‍👧 e zero-width legítimo ​ ok")).toBe(
+      "descrição com acentos, emoji 👨‍👩‍👧 e zero-width legítimo ​ ok"
+    );
   });
 });
 
